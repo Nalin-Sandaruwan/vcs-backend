@@ -1,4 +1,8 @@
-import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { User } from '../../user/entities/user.entity';
 import { AuthService } from '../auth.service';
@@ -35,16 +39,25 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     // 2. Extract the refresh token from secure cookies
     const refreshToken = request.cookies?.['refresh_token'];
     if (!refreshToken) {
-      throw new UnauthorizedException('Authentication token is missing or invalid');
+      throw new UnauthorizedException(
+        'Authentication token is missing or invalid',
+      );
     }
 
     try {
       // 3. Verify the refresh token signature & expiration
-      const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET') || 'your-super-secret-refresh-key-here';
-      const payload = await this.jwtService.verifyAsync(refreshToken, { secret: refreshSecret });
+      const refreshSecret =
+        this.configService.get<string>('JWT_REFRESH_SECRET') ||
+        'your-super-secret-refresh-key-here';
+      const payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: refreshSecret,
+      });
 
       // 4. Validate and rotate tokens in the database
-      const newTokens = await this.authService.refreshTokens(payload.sub, refreshToken);
+      const newTokens = await this.authService.refreshTokens(
+        payload.sub,
+        refreshToken,
+      );
 
       // 5. Update secure HttpOnly cookies in the response
       const isProd = process.env.NODE_ENV === 'production';
@@ -77,9 +90,16 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     }
   }
 
-  handleRequest<TUser = User>(err: unknown, user: TUser | null | undefined, info: unknown): TUser {
+  handleRequest<TUser = User>(
+    err: unknown,
+    user: TUser | null | undefined,
+    info: unknown,
+  ): TUser {
     if (err || !user) {
-      throw err || new UnauthorizedException('Authentication token is missing or invalid');
+      throw (
+        err ||
+        new UnauthorizedException('Authentication token is missing or invalid')
+      );
     }
     return user;
   }

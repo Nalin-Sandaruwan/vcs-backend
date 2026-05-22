@@ -27,7 +27,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         return token;
       },
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET') || 'your-super-secret-key-here',
+      secretOrKey:
+        configService.get<string>('JWT_SECRET') || 'your-super-secret-key-here',
     });
   }
 

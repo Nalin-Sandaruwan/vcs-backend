@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtModuleOptions, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -15,14 +15,19 @@ import { RolesGuard } from './guards/roles.guard';
 
 @Module({
   imports: [
-    UserModule,
+    forwardRef(() => UserModule),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: async (configService: ConfigService): Promise<JwtModuleOptions> => ({
-        secret: configService.get<string>('JWT_SECRET') || 'your-super-secret-key-here',
+      useFactory: async (
+        configService: ConfigService,
+      ): Promise<JwtModuleOptions> => ({
+        secret:
+          configService.get<string>('JWT_SECRET') ||
+          'your-super-secret-key-here',
         signOptions: {
-          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') || '1d') as unknown as JwtSignOptions['expiresIn'],
+          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') ||
+            '1d') as unknown as JwtSignOptions['expiresIn'],
         },
       }),
     }),
@@ -38,6 +43,14 @@ import { RolesGuard } from './guards/roles.guard';
     LocalAuthGuard,
     RolesGuard,
   ],
-  exports: [AuthService, JwtAuthGuard, RefreshJwtAuthGuard, LocalAuthGuard, RolesGuard, PassportModule, JwtModule],
+  exports: [
+    AuthService,
+    JwtAuthGuard,
+    RefreshJwtAuthGuard,
+    LocalAuthGuard,
+    RolesGuard,
+    PassportModule,
+    JwtModule,
+  ],
 })
-export class AuthModule { }
+export class AuthModule {}

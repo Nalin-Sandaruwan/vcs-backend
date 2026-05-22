@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserService } from '../user/user.service';
@@ -45,12 +49,18 @@ export class AuthService {
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
-        secret: this.configService.get<string>('JWT_SECRET') || 'your-super-secret-key-here',
-        expiresIn: (this.configService.get<string>('JWT_EXPIRES_IN') || '15m') as unknown as JwtSignOptions['expiresIn'],
+        secret:
+          this.configService.get<string>('JWT_SECRET') ||
+          'your-super-secret-key-here',
+        expiresIn: (this.configService.get<string>('JWT_EXPIRES_IN') ||
+          '15m') as unknown as JwtSignOptions['expiresIn'],
       }),
       this.jwtService.signAsync(payload, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET') || 'your-super-secret-refresh-key-here',
-        expiresIn: (this.configService.get<string>('JWT_REFRESH_EXPIRES_IN') || '7d') as unknown as JwtSignOptions['expiresIn'],
+        secret:
+          this.configService.get<string>('JWT_REFRESH_SECRET') ||
+          'your-super-secret-refresh-key-here',
+        expiresIn: (this.configService.get<string>('JWT_REFRESH_EXPIRES_IN') ||
+          '7d') as unknown as JwtSignOptions['expiresIn'],
       }),
     ]);
 

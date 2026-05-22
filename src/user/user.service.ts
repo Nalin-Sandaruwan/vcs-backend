@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -13,7 +17,7 @@ export class UserService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   /** Create a new user */
   async create(createUserDto: CreateUserDto): Promise<User> {
@@ -21,11 +25,24 @@ export class UserService {
 
     // Validate that password and confirmation match
     if (password !== passwordConfirm) {
-      throw new BadRequestException('Password and password confirmation do not match');
+      throw new BadRequestException(
+        'Password and password confirmation do not match',
+      );
+    }
+
+    const existingUser = await this.userRepository.findOne({
+      where: { email: createUserDto.email },
+    });
+    // Check for existing user with the same email
+    if (existingUser) {
+      throw new ConflictException('A user with this email already exists');
     }
 
     // Use configured salt rounds or default to 10
-    const saltRounds = parseInt(this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10', 10);
+    const saltRounds = parseInt(
+      this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10',
+      10,
+    );
     const hashed = await bcrypt.hash(password, saltRounds);
 
     const user = this.userRepository.create({
@@ -82,10 +99,16 @@ export class UserService {
   }
 
   /** Update stored refresh token hash (or clear it on logout) */
-  async updateRefreshToken(userId: string, refreshToken: string | null): Promise<void> {
+  async updateRefreshToken(
+    userId: string,
+    refreshToken: string | null,
+  ): Promise<void> {
     let hashedRt: string | null = null;
     if (refreshToken) {
-      const saltRounds = parseInt(this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10', 10);
+      const saltRounds = parseInt(
+        this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10',
+        10,
+      );
       hashedRt = await bcrypt.hash(refreshToken, saltRounds);
     }
     await this.userRepository.update(userId, { refreshTokenHash: hashedRt });
@@ -94,8 +117,16 @@ export class UserService {
   /** Update an existing user */
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
     // Disallow changing email and phoneNumber via update
-    const { email, phoneNumber, ...allowedUpdates } = updateUserDto;
+    const allowedUpdates = { ...updateUserDto };
+    delete allowedUpdates.email;
+    delete allowedUpdates.phoneNumber;
     await this.userRepository.update(id, allowedUpdates);
+    return this.findOne(id);
+  }
+
+  /** Deactivate and Activate a user */
+  async setActiveStatus(id: string, isActive: boolean): Promise<User> {
+    await this.userRepository.update(id, { isActive });
     return this.findOne(id);
   }
 
@@ -104,4 +135,3 @@ export class UserService {
     await this.userRepository.delete(id);
   }
 }
-

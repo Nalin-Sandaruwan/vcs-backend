@@ -12,6 +12,7 @@ export default (): TypeOrmModuleOptions => {
     autoLoadEntities: true,
     synchronize: !isProduction,
     logging: !isProduction,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+    ssl:
+      process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   };
 };

@@ -1,4 +1,12 @@
-import { IsEmail, IsNotEmpty, IsString, IsOptional, IsEnum, IsBoolean, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsBoolean,
+  MinLength,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { UserRole } from '../entities/user.entity';
 
@@ -38,7 +46,11 @@ export class CreateUserDto {
   })
   passwordConfirm: string;
 
-  @ApiProperty({ description: 'User role', enum: UserRole, default: UserRole.COMPANY_ADMIN })
+  @ApiProperty({
+    description: 'User role',
+    enum: UserRole,
+    default: UserRole.COMPANY_ADMIN,
+  })
   @IsEnum(UserRole)
   role: UserRole;
 
