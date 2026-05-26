@@ -1,11 +1,10 @@
 import {
   IsEmail,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
-  MinLength,
+  IsInt,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -59,23 +58,6 @@ export class CreateCompanyDto {
   @MaxLength(20)
   whatsappNumber?: string;
 
-  @ApiProperty({
-    example: 'securePassword123',
-    description: 'Password for company login/API access',
-  })
-  @IsNotEmpty()
-  @IsString()
-  @MinLength(6, { message: 'Password must be at least 6 characters long' })
-  password!: string;
-
-  @ApiProperty({
-    example: 'securePassword123',
-    description: 'Confirmation of the password',
-  })
-  @IsNotEmpty()
-  @IsString()
-  @MinLength(6, { message: 'Password must be at least 6 characters long' })
-  passwordConfirm!: string;
 
   @ApiPropertyOptional({
     example: '123 Main St',

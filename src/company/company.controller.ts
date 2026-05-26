@@ -36,7 +36,7 @@ import { UserRole } from '../user/entities/user.entity';
 @ApiTags('company')
 @Controller('company')
 export class CompanyController {
-  constructor(private readonly companyService: CompanyService) {}
+  constructor(private readonly companyService: CompanyService) { }
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)

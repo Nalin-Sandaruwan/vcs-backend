@@ -14,7 +14,7 @@ import { BusinessCategory } from '../../business-categories/entities/business-ca
 
 @Entity('companies')
 export class Company {
-  @PrimaryGeneratedColumn('uuid', { name: 'cid' })
+  @PrimaryGeneratedColumn()
   cid!: string;
 
   @Column({ name: 'company_name', type: 'varchar', length: 150 })
@@ -42,15 +42,6 @@ export class Company {
   })
   whatsappNumber!: string | null;
 
-  @ApiHideProperty()
-  @Exclude()
-  @Column({
-    name: 'password_hash',
-    type: 'varchar',
-    length: 255,
-    select: false,
-  })
-  passwordHash!: string;
 
   @Column({
     name: 'address_line_1',

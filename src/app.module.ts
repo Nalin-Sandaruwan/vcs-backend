@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import { BusinessCategoriesModule } from './business-categories/business-categories.module';
 import { CompanyModule } from './company/company.module';
+import { CompanyAdminModule } from './company_admin/company_admin.module';
 import ormConfig from './config/orm.config';
 
 @Module({
@@ -24,6 +25,7 @@ import ormConfig from './config/orm.config';
     UserModule,
     BusinessCategoriesModule,
     CompanyModule,
+    CompanyAdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

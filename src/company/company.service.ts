@@ -1,13 +1,10 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ConfigService } from '@nestjs/config';
-import * as bcrypt from 'bcrypt';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 import { Company } from './entities/company.entity';
@@ -19,7 +16,6 @@ export class CompanyService {
   constructor(
     @InjectRepository(Company)
     private readonly companyRepository: Repository<Company>,
-    private readonly configService: ConfigService,
   ) {}
 
   /** Create a new company with hashed password and relationships */
@@ -33,8 +29,6 @@ export class CompanyService {
       companyEmail,
       companyPhone,
       whatsappNumber,
-      password,
-      passwordConfirm,
       addressLine1,
       addressLine2,
       addressLine3,
@@ -44,14 +38,7 @@ export class CompanyService {
       businessCategoryId,
     } = createCompanyDto;
 
-    // 1. Password confirmation validation
-    if (password !== passwordConfirm) {
-      throw new BadRequestException(
-        'Password and password confirmation do not match',
-      );
-    }
-
-    // 2. Uniqueness check for email and code
+    // 1. Uniqueness check for email and code
     const existingCode = await this.companyRepository.findOne({
       where: { companyCode },
     });
@@ -70,21 +57,13 @@ export class CompanyService {
       );
     }
 
-    // 3. Hash password
-    const saltRounds = parseInt(
-      this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10',
-      10,
-    );
-    const hashed = await bcrypt.hash(password, saltRounds);
-
-    // 4. Create and save the company entity
+    // 2. Create and save the company entity
     const company = this.companyRepository.create({
       companyName,
       companyCode,
       companyEmail,
       companyPhone: companyPhone ?? null,
       whatsappNumber: whatsappNumber ?? null,
-      passwordHash: hashed,
       addressLine1: addressLine1 ?? null,
       addressLine2: addressLine2 ?? null,
       addressLine3: addressLine3 ?? null,
@@ -100,11 +79,9 @@ export class CompanyService {
 
   /** Retrieve all companies with their creator and business category */
   async findAll(): Promise<Company[]> {
+    // Use loadRelationIds to fetch only IDs of related entities, reducing payload size and preventing connection reset errors.
     return await this.companyRepository.find({
-      relations: {
-        createdBy: true,
-        businessCategory: true,
-      },
+      loadRelationIds: true,
     });
   }
 
@@ -144,8 +121,6 @@ export class CompanyService {
       companyEmail,
       companyPhone,
       whatsappNumber,
-      password,
-      passwordConfirm,
       addressLine1,
       addressLine2,
       addressLine3,
@@ -154,20 +129,6 @@ export class CompanyService {
       countryId,
       businessCategoryId,
     } = updateCompanyDto;
-
-    // 1. Password confirmation validation & hashing (if provided)
-    if (password !== undefined) {
-      if (password !== passwordConfirm) {
-        throw new BadRequestException(
-          'Password and password confirmation do not match',
-        );
-      }
-      const saltRounds = parseInt(
-        this.configService.get<string>('BCRYPT_SALT_ROUNDS') || '10',
-        10,
-      );
-      company.passwordHash = await bcrypt.hash(password, saltRounds);
-    }
 
     // 2. Uniqueness check for code
     if (companyCode !== undefined && companyCode !== company.companyCode) {

@@ -42,20 +42,20 @@ export class UserController {
     return this.userService.create(dto);
   }
 
-  @Post('company-admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.VCS_ADMIN)
-  @ApiOperation({ summary: 'Create a new user COMPANY_ADMIN' })
-  @ApiResponse({
-    status: 201,
-    description: 'Company admin created',
-    type: User,
-  })
-  createCompanyAdmin(@Body() createUserDto: CreateUserDto) {
-    // Force created user's role to COMPANY_ADMIN regardless of incoming payload
-    const dto = { ...createUserDto, role: UserRole.VCS_ADMIN } as CreateUserDto;
-    return this.userService.create(dto);
-  }
+  // @Post('company-admin')
+  // @UseGuards(JwtAuthGuard, RolesGuard)
+  // @Roles(UserRole.VCS_ADMIN)
+  // @ApiOperation({ summary: 'Create a new user COMPANY_ADMIN' })
+  // @ApiResponse({
+  //   status: 201,
+  //   description: 'Company admin created',
+  //   type: User,
+  // })
+  // createCompanyAdmin(@Body() createUserDto: CreateUserDto) {
+  //   // Force created user's role to COMPANY_ADMIN regardless of incoming payload
+  //   const dto = { ...createUserDto, role: UserRole.VCS_ADMIN } as CreateUserDto;
+  //   return this.userService.create(dto);
+  // }
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -18,7 +18,7 @@ export enum UserRole {
 
 @Entity('users')
 export class User {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn()
   uid!: string;
 
   @Column({ name: 'first_name', type: 'varchar', length: 100, nullable: true })
@@ -60,7 +60,7 @@ export class User {
   @Column({
     type: 'enum',
     enum: UserRole,
-    default: UserRole.COMPANY_ADMIN,
+    default: UserRole.VCS_ADMIN,
   })
   role!: UserRole;
 
