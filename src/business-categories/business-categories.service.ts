@@ -8,7 +8,11 @@ import { Repository } from 'typeorm';
 import { CreateBusinessCategoryDto } from './dto/create-business-category.dto';
 import { UpdateBusinessCategoryDto } from './dto/update-business-category.dto';
 import { BusinessCategory } from './entities/business-category.entity';
-import { User } from '../user/entities/user.entity';
+import { VcsAdmin } from '../vcs_admin/entities/vcs-admin.entity';
+import {
+  formatBusinessCategoryId,
+  maxBusinessCategorySequence,
+} from './utils/business-category-id.util';
 
 @Injectable()
 export class BusinessCategoriesService {
@@ -28,13 +32,23 @@ export class BusinessCategoriesService {
       throw new BadRequestException('Creator user id is required');
     }
 
+    const id = await this.generateNextId();
+
     const category = this.categoryRepository.create({
+      id,
       categoryName,
       categoryDescription: categoryDescription ?? null,
-      createdBy: { uid } as User,
+      createdBy: { id: uid } as VcsAdmin,
     });
 
     return await this.categoryRepository.save(category);
+  }
+
+  /** Next code in BS001, BS002, ... sequence (stored as primary key). */
+  private async generateNextId(): Promise<string> {
+    const rows = await this.categoryRepository.find({ select: { id: true } });
+    const nextSequence = maxBusinessCategorySequence(rows.map((row) => row.id)) + 1;
+    return formatBusinessCategoryId(nextSequence);
   }
 
   async findAll(): Promise<BusinessCategory[]> {
@@ -43,19 +57,19 @@ export class BusinessCategoriesService {
     });
   }
 
-  async findOne(id: number): Promise<BusinessCategory> {
+  async findOne(id: string): Promise<BusinessCategory> {
     return await this.categoryRepository.findOneOrFail({
-      where: { categoryId: id },
+      where: { id },
       relations: { createdBy: true },
     });
   }
 
   async update(
-    id: number,
+    id: string,
     updateBusinessCategoryDto: UpdateBusinessCategoryDto,
   ): Promise<BusinessCategory> {
     const category = await this.categoryRepository.findOne({
-      where: { categoryId: id },
+      where: { id },
     });
     if (!category) throw new NotFoundException('Business category not found');
 
@@ -70,7 +84,7 @@ export class BusinessCategoriesService {
     return await this.categoryRepository.save(category);
   }
 
-  async remove(id: number): Promise<void> {
-    await this.categoryRepository.delete(id);
+  async remove(id: string): Promise<void> {
+    await this.categoryRepository.delete({ id });
   }
 }

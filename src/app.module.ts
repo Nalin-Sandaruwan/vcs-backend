@@ -4,10 +4,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
-import { UserModule } from './user/user.module';
+import { VcsAdminModule } from './vcs_admin/vcs-admin.module';
 import { BusinessCategoriesModule } from './business-categories/business-categories.module';
 import { CompanyModule } from './company/company.module';
 import { CompanyAdminModule } from './company_admin/company_admin.module';
+import { UploadModule } from './upload/upload.module';
+import { MarketplaceCategoriesModule } from './marketplace-categories/marketplace-categories.module';
+import { ProductCategoriesModule } from './product-categories/product-categories.module';
+import { ProductsModule } from './products/products.module';
 import ormConfig from './config/orm.config';
 
 @Module({
@@ -22,10 +26,14 @@ import ormConfig from './config/orm.config';
       useFactory: ormConfig,
     }),
     AuthModule,
-    UserModule,
+    VcsAdminModule,
     BusinessCategoriesModule,
     CompanyModule,
     CompanyAdminModule,
+    UploadModule,
+    MarketplaceCategoriesModule,
+    ProductCategoriesModule,
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -15,7 +15,7 @@ import { UpdateBusinessCategoryDto } from './dto/update-business-category.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { UserRole } from '../user/entities/user.entity';
+import { UserRole } from '../vcs_admin/entities/vcs-admin.entity';
 import { Request } from 'express';
 import {
   ApiTags,
@@ -72,7 +72,7 @@ export class BusinessCategoriesController {
   @ApiOperation({ summary: 'Get a business category by id' })
   @ApiOkResponse({ description: 'Category found', type: BusinessCategory })
   findOne(@Param('id') id: string) {
-    return this.businessCategoriesService.findOne(+id);
+    return this.businessCategoriesService.findOne(id);
   }
 
   @Patch(':id')
@@ -83,10 +83,7 @@ export class BusinessCategoriesController {
     @Param('id') id: string,
     @Body() updateBusinessCategoryDto: UpdateBusinessCategoryDto,
   ) {
-    return this.businessCategoriesService.update(
-      +id,
-      updateBusinessCategoryDto,
-    );
+    return this.businessCategoriesService.update(id, updateBusinessCategoryDto);
   }
 
   @Delete(':id')
@@ -94,6 +91,6 @@ export class BusinessCategoriesController {
   @ApiOperation({ summary: 'Delete a business category' })
   @ApiNoContentResponse({ description: 'Category deleted' })
   remove(@Param('id') id: string) {
-    return this.businessCategoriesService.remove(+id);
+    return this.businessCategoriesService.remove(id);
   }
 }

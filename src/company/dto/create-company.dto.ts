@@ -115,10 +115,10 @@ export class CreateCompanyDto {
   countryId?: number;
 
   @ApiProperty({
-    example: 1,
-    description: 'ID of the associated business category',
+    example: 'BS001',
+    description: 'Code of the associated business category (e.g. BS001)',
   })
   @IsNotEmpty()
-  @IsInt()
-  businessCategoryId!: number;
+  @IsString()
+  businessCategoryId!: string;
 }

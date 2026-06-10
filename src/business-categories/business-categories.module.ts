@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { forwardRef } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
-import { UserModule } from '../user/user.module';
+import { VcsAdminModule } from '../vcs_admin/vcs-admin.module';
 import { BusinessCategoriesService } from './business-categories.service';
 import { BusinessCategoriesController } from './business-categories.controller';
 import { BusinessCategory } from './entities/business-category.entity';
@@ -11,7 +11,7 @@ import { BusinessCategory } from './entities/business-category.entity';
   imports: [
     TypeOrmModule.forFeature([BusinessCategory]),
     forwardRef(() => AuthModule),
-    forwardRef(() => UserModule),
+    forwardRef(() => VcsAdminModule),
   ],
   controllers: [BusinessCategoriesController],
   providers: [BusinessCategoriesService],

@@ -3,14 +3,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CompanyService } from './company.service';
 import { CompanyController } from './company.controller';
 import { Company } from './entities/company.entity';
+import { BusinessCategory } from '../business-categories/entities/business-category.entity';
+import { VcsAdmin } from '../vcs_admin/entities/vcs-admin.entity';
 import { AuthModule } from '../auth/auth.module';
-import { UserModule } from '../user/user.module';
+import { VcsAdminModule } from '../vcs_admin/vcs-admin.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Company]),
+    TypeOrmModule.forFeature([Company, BusinessCategory, VcsAdmin]),
     forwardRef(() => AuthModule),
-    forwardRef(() => UserModule),
+    forwardRef(() => VcsAdminModule),
   ],
   controllers: [CompanyController],
   providers: [CompanyService],

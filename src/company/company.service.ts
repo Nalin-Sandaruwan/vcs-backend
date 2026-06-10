@@ -2,13 +2,14 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 import { Company } from './entities/company.entity';
-import { User } from '../user/entities/user.entity';
+import { VcsAdmin } from '../vcs_admin/entities/vcs-admin.entity';
 import { BusinessCategory } from '../business-categories/entities/business-category.entity';
 
 @Injectable()
@@ -16,6 +17,10 @@ export class CompanyService {
   constructor(
     @InjectRepository(Company)
     private readonly companyRepository: Repository<Company>,
+    @InjectRepository(BusinessCategory)
+    private readonly businessCategoryRepository: Repository<BusinessCategory>,
+    @InjectRepository(VcsAdmin)
+    private readonly vcsAdminRepository: Repository<VcsAdmin>,
   ) {}
 
   /** Create a new company with hashed password and relationships */
@@ -57,6 +62,24 @@ export class CompanyService {
       );
     }
 
+    const category = await this.businessCategoryRepository.findOne({
+      where: { id: businessCategoryId },
+    });
+    if (!category) {
+      throw new BadRequestException(
+        `Business category with id "${businessCategoryId}" does not exist. Create a category first or choose a valid category.`,
+      );
+    }
+
+    const creator = await this.vcsAdminRepository.findOne({
+      where: { id: creatorUid as any },
+    });
+    if (!creator) {
+      throw new BadRequestException(
+        `VCS admin with id ${creatorUid} does not exist.`,
+      );
+    }
+
     // 2. Create and save the company entity
     const company = this.companyRepository.create({
       companyName,
@@ -70,27 +93,33 @@ export class CompanyService {
       postalCode: postalCode ?? null,
       companyLogo: companyLogo ?? null,
       countryId: countryId ?? null,
-      createdBy: { uid: creatorUid } as User,
-      businessCategory: { categoryId: businessCategoryId } as BusinessCategory,
+      createdBy: creator,
+      businessCategory: category,
     });
 
-    return await this.companyRepository.save(company);
+    const saved = await this.companyRepository.save(company);
+    return this.findOne(String(saved.id));
   }
 
-  /** Retrieve all companies with their creator and business category */
+  /** Retrieve all companies with creator, last updater, and category */
   async findAll(): Promise<Company[]> {
-    // Use loadRelationIds to fetch only IDs of related entities, reducing payload size and preventing connection reset errors.
     return await this.companyRepository.find({
-      loadRelationIds: true,
+      relations: {
+        createdBy: true,
+        updatedBy: true,
+        businessCategory: true,
+      },
+      order: { updatedAt: 'DESC' },
     });
   }
 
   /** Find a single company by ID, or throw NotFoundException */
   async findOne(id: string): Promise<Company> {
     const company = await this.companyRepository.findOne({
-      where: { cid: id },
+      where: { id },
       relations: {
         createdBy: true,
+        updatedBy: true,
         businessCategory: true,
       },
     });
@@ -106,13 +135,26 @@ export class CompanyService {
   async update(
     id: string,
     updateCompanyDto: UpdateCompanyDto,
+    updaterUid?: string,
   ): Promise<Company> {
     const company = await this.companyRepository.findOne({
-      where: { cid: id },
+      where: { id },
     });
 
     if (!company) {
       throw new NotFoundException(`Company with ID ${id} not found`);
+    }
+
+    if (updaterUid) {
+      const updater = await this.vcsAdminRepository.findOne({
+        where: { id: updaterUid as any },
+      });
+      if (!updater) {
+        throw new BadRequestException(
+          `VCS admin with id ${updaterUid} does not exist.`,
+        );
+      }
+      company.updatedBy = updater;
     }
 
     const {
@@ -170,22 +212,29 @@ export class CompanyService {
 
     // 5. Update relationships
     if (businessCategoryId !== undefined) {
-      company.businessCategory = {
-        categoryId: businessCategoryId,
-      } as BusinessCategory;
+      const category = await this.businessCategoryRepository.findOne({
+        where: { id: businessCategoryId },
+      });
+      if (!category) {
+        throw new BadRequestException(
+          `Business category with id "${businessCategoryId}" does not exist.`,
+        );
+      }
+      company.businessCategory = category;
     }
 
-    return await this.companyRepository.save(company);
+    await this.companyRepository.save(company);
+    return this.findOne(id);
   }
 
   /** Delete a company */
   async remove(id: string): Promise<void> {
     const company = await this.companyRepository.findOne({
-      where: { cid: id },
+      where: { id },
     });
     if (!company) {
       throw new NotFoundException(`Company with ID ${id} not found`);
     }
-    await this.companyRepository.delete(id);
+    await this.companyRepository.delete({ id });
   }
 }

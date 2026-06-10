@@ -4,11 +4,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { User } from '../../user/entities/user.entity';
 import { AuthService } from '../auth.service';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { UserService } from '../../user/user.service';
+import { IdentityResolverService } from '../services/identity-resolver.service';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -16,7 +15,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-    private readonly userService: UserService,
+    private readonly identityResolverService: IdentityResolverService,
   ) {
     super();
   }
@@ -56,6 +55,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       // 4. Validate and rotate tokens in the database
       const newTokens = await this.authService.refreshTokens(
         payload.sub,
+        payload.role,
         refreshToken,
       );
 
@@ -77,8 +77,11 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
 
-      // 6. Retrieve the user details and attach to request context for downstream handlers/decorators
-      const user = await this.userService.findOne(payload.sub);
+      // 6. Resolve user by role (VCS admin or company admin)
+      const user = await this.identityResolverService.findUserByIdAndRole(
+        payload.sub,
+        payload.role,
+      );
       if (!user || !user.isActive) {
         throw new UnauthorizedException('User is inactive or does not exist');
       }
@@ -90,7 +93,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     }
   }
 
-  handleRequest<TUser = User>(
+  handleRequest<TUser = Record<string, unknown>>(
     err: unknown,
     user: TUser | null | undefined,
     info: unknown,

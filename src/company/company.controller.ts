@@ -31,7 +31,7 @@ import { Company } from './entities/company.entity';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { UserRole } from '../user/entities/user.entity';
+import { UserRole } from '../vcs_admin/entities/vcs-admin.entity';
 
 @ApiTags('company')
 @Controller('company')
@@ -84,10 +84,15 @@ export class CompanyController {
   @ApiConflictResponse({ description: 'Company code or email conflict' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized access' })
   async update(
+    @Req() req: Request & { user: { uid: string } },
     @Param('id') id: string,
     @Body() updateCompanyDto: UpdateCompanyDto,
   ): Promise<Company> {
-    return await this.companyService.update(id, updateCompanyDto);
+    return await this.companyService.update(
+      id,
+      updateCompanyDto,
+      req.user.uid,
+    );
   }
 
   @Delete(':id')

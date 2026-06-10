@@ -6,16 +6,18 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  OneToMany,
 } from 'typeorm';
-import { Exclude } from 'class-transformer';
-import { ApiHideProperty } from '@nestjs/swagger';
-import { User } from '../../user/entities/user.entity';
+import { ApiProperty } from '@nestjs/swagger';
+import { VcsAdmin } from '../../vcs_admin/entities/vcs-admin.entity';
 import { BusinessCategory } from '../../business-categories/entities/business-category.entity';
+import { CompanyAdmin } from '../../company_admin/entities/company_admin.entity';
 
 @Entity('companies')
 export class Company {
+  @ApiProperty({ example: 1, description: 'Company primary key' })
   @PrimaryGeneratedColumn()
-  cid!: string;
+  id!: string;
 
   @Column({ name: 'company_name', type: 'varchar', length: 150 })
   companyName!: string;
@@ -84,15 +86,23 @@ export class Company {
   @ManyToOne(() => BusinessCategory, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({
     name: 'business_categories_id',
-    referencedColumnName: 'categoryId',
+    referencedColumnName: 'id',
   })
   businessCategory!: BusinessCategory;
 
-  @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'created_by', referencedColumnName: 'uid' })
-  createdBy!: User;
+  @ManyToOne(() => VcsAdmin, { nullable: false, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'created_by', referencedColumnName: 'id' })
+  createdBy!: VcsAdmin;
+
+  @ManyToOne(() => VcsAdmin, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'updated_by', referencedColumnName: 'id' })
+  updatedBy!: VcsAdmin | null;
+
+  @OneToMany(() => CompanyAdmin, (admin) => admin.company)
+  admins!: CompanyAdmin[];
 
   @CreateDateColumn({ name: 'created_at' })
+
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at' })

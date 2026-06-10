@@ -4,18 +4,21 @@ import { JwtModule, JwtModuleOptions, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
-import { UserModule } from '../user/user.module';
+import { VcsAdminModule } from '../vcs_admin/vcs-admin.module';
+import { CompanyAdminModule } from '../company_admin/company_admin.module';
+import { IdentityResolverService } from './services/identity-resolver.service';
+import { MailService } from './services/mail.service';
+import { OtpService } from './services/otp.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { RefreshJwtStrategy } from './strategies/refresh-jwt.strategy';
-import { LocalStrategy } from './strategies/local.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RefreshJwtAuthGuard } from './guards/refresh-jwt-auth.guard';
-import { LocalAuthGuard } from './guards/local-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 
 @Module({
   imports: [
-    forwardRef(() => UserModule),
+    forwardRef(() => VcsAdminModule),
+    forwardRef(() => CompanyAdminModule),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -35,19 +38,22 @@ import { RolesGuard } from './guards/roles.guard';
   controllers: [AuthController],
   providers: [
     AuthService,
+    IdentityResolverService,
+    MailService,
+    OtpService,
     JwtStrategy,
     RefreshJwtStrategy,
-    LocalStrategy,
     JwtAuthGuard,
     RefreshJwtAuthGuard,
-    LocalAuthGuard,
     RolesGuard,
   ],
   exports: [
     AuthService,
+    IdentityResolverService,
+    MailService,
+    OtpService,
     JwtAuthGuard,
     RefreshJwtAuthGuard,
-    LocalAuthGuard,
     RolesGuard,
     PassportModule,
     JwtModule,
