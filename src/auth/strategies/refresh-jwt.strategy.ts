@@ -18,7 +18,10 @@ export class ValidatedRefreshUser {
 }
 
 @Injectable()
-export class RefreshJwtStrategy extends PassportStrategy(Strategy, 'jwt-refresh') {
+export class RefreshJwtStrategy extends PassportStrategy(
+  Strategy,
+  'jwt-refresh',
+) {
   constructor(private readonly configService: ConfigService) {
     super({
       jwtFromRequest: (req: Express.Request) => {
@@ -29,7 +32,9 @@ export class RefreshJwtStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
         return token;
       },
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_REFRESH_SECRET') || 'your-super-secret-refresh-key-here',
+      secretOrKey:
+        configService.get<string>('JWT_REFRESH_SECRET') ||
+        'your-super-secret-refresh-key-here',
       passReqToCallback: true,
     });
   }
@@ -38,7 +43,10 @@ export class RefreshJwtStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
    * Validate the decoded refresh token.
    * By passing the request, we can also extract the raw refresh token for database validation.
    */
-  async validate(req: Express.Request, payload: JwtPayload): Promise<ValidatedRefreshUser> {
+  async validate(
+    req: Express.Request,
+    payload: JwtPayload,
+  ): Promise<ValidatedRefreshUser> {
     const refreshToken = req.cookies['refresh_token'];
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token missing');

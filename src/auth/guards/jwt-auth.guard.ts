@@ -1,10 +1,13 @@
-import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { User } from '../../user/entities/user.entity';
 import { AuthService } from '../auth.service';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { UserService } from '../../user/user.service';
+import { IdentityResolverService } from '../services/identity-resolver.service';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -12,7 +15,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-    private readonly userService: UserService,
+    private readonly identityResolverService: IdentityResolverService,
   ) {
     super();
   }
@@ -35,16 +38,26 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     // 2. Extract the refresh token from secure cookies
     const refreshToken = request.cookies?.['refresh_token'];
     if (!refreshToken) {
-      throw new UnauthorizedException('Authentication token is missing or invalid');
+      throw new UnauthorizedException(
+        'Authentication token is missing or invalid',
+      );
     }
 
     try {
       // 3. Verify the refresh token signature & expiration
-      const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET') || 'your-super-secret-refresh-key-here';
-      const payload = await this.jwtService.verifyAsync(refreshToken, { secret: refreshSecret });
+      const refreshSecret =
+        this.configService.get<string>('JWT_REFRESH_SECRET') ||
+        'your-super-secret-refresh-key-here';
+      const payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: refreshSecret,
+      });
 
       // 4. Validate and rotate tokens in the database
-      const newTokens = await this.authService.refreshTokens(payload.sub, refreshToken);
+      const newTokens = await this.authService.refreshTokens(
+        payload.sub,
+        payload.role,
+        refreshToken,
+      );
 
       // 5. Update secure HttpOnly cookies in the response
       const isProd = process.env.NODE_ENV === 'production';
@@ -64,8 +77,11 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
 
-      // 6. Retrieve the user details and attach to request context for downstream handlers/decorators
-      const user = await this.userService.findOne(payload.sub);
+      // 6. Resolve user by role (VCS admin or company admin)
+      const user = await this.identityResolverService.findUserByIdAndRole(
+        payload.sub,
+        payload.role,
+      );
       if (!user || !user.isActive) {
         throw new UnauthorizedException('User is inactive or does not exist');
       }
@@ -77,9 +93,16 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     }
   }
 
-  handleRequest<TUser = User>(err: unknown, user: TUser | null | undefined, info: unknown): TUser {
+  handleRequest<TUser = Record<string, unknown>>(
+    err: unknown,
+    user: TUser | null | undefined,
+    info: unknown,
+  ): TUser {
     if (err || !user) {
-      throw err || new UnauthorizedException('Authentication token is missing or invalid');
+      throw (
+        err ||
+        new UnauthorizedException('Authentication token is missing or invalid')
+      );
     }
     return user;
   }

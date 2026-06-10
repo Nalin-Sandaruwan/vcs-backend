@@ -2,8 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-import { UserService } from '../../user/user.service';
-import { User } from '../../user/entities/user.entity';
+import { IdentityResolverService } from '../services/identity-resolver.service';
 import { Request } from 'express';
 
 interface JwtPayload {
@@ -16,7 +15,7 @@ interface JwtPayload {
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private readonly configService: ConfigService,
-    private readonly userService: UserService,
+    private readonly identityResolverService: IdentityResolverService,
   ) {
     super({
       jwtFromRequest: (req: Request) => {
@@ -27,7 +26,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         return token;
       },
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET') || 'your-super-secret-key-here',
+      secretOrKey:
+        configService.get<string>('JWT_SECRET') || 'your-super-secret-key-here',
     });
   }
 
@@ -35,9 +35,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    * Validate decoded JWT payload.
    * Passport automatically attaches the returned value to the Request object as `req.user`.
    */
-  async validate(payload: JwtPayload): Promise<User> {
+  async validate(payload: JwtPayload): Promise<any> {
     try {
-      const user = await this.userService.findOne(payload.sub);
+      const user = await this.identityResolverService.findUserByIdAndRole(
+        payload.sub,
+        payload.role,
+      );
       if (!user || !user.isActive) {
         throw new UnauthorizedException('User is inactive or does not exist');
       }
